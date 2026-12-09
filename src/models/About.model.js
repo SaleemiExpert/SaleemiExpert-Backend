@@ -9,6 +9,7 @@ const aboutSchema = new mongoose.Schema({
   email:     { type: String },
   whatsapp:  { type: String },
   location:  { type: String },
+  responseTime: { type: String, default: "1 hour" },
   photo:     { type: String },
   cvUrl:     { type: String },
   available: { type: Boolean, default: true },

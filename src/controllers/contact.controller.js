@@ -140,11 +140,48 @@ const buildContactEmailHtml = ({ name, email, subject, message, recipientCount }
 </div>`;
 
 // ─────────────────────────────────────────────────────────────
+// CLOUDFLARE TURNSTILE — verify the CAPTCHA token server-side.
+// The frontend widget alone is NOT enough: a bot can call the API
+// directly and skip the widget, so the secret-key check here is
+// the real gate. Secret comes from env — never from the frontend.
+// Returns { ok, reason } — reason is "not-configured" when the
+// secret key has not been set in the backend environment.
+// ─────────────────────────────────────────────────────────────
+const verifyTurnstile = async (token, ip) => {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) return { ok: false, reason: "not-configured" };
+
+  const params = new URLSearchParams({ secret, response: token });
+  if (ip) params.append("remoteip", ip);
+
+  const res = await fetch(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    { method: "POST", body: params },
+  );
+  const data = await res.json();
+  return { ok: data.success === true, data };
+};
+
+// ─────────────────────────────────────────────────────────────
 // POST /api/contact — Submit contact form
 // ─────────────────────────────────────────────────────────────
 export const submitContact = async (req, res) => {
   try {
-    const { name, email, subject, message } = req.body;
+    const { name, email, subject, message, turnstileToken } = req.body;
+
+    // 0. CAPTCHA first — reject bots BEFORE saving or emailing.
+    //    Fail closed: without a valid check nothing is stored.
+    if (!turnstileToken) {
+      return res.status(400).json({ success: false, message: "Please complete the CAPTCHA check." });
+    }
+    const captcha = await verifyTurnstile(turnstileToken, req.ip);
+    if (!captcha.ok) {
+      if (captcha.reason === "not-configured") {
+        console.error("❌ TURNSTILE_SECRET_KEY is not set in the backend environment.");
+        return res.status(503).json({ success: false, message: "CAPTCHA is not configured on the server yet. Please try again later." });
+      }
+      return res.status(400).json({ success: false, message: "CAPTCHA verification failed. Please try again." });
+    }
 
     // 1. Save to DB first — message safe even if email fails
     const contact = await Contact.create({ name, email, subject, message });

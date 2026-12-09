@@ -28,6 +28,11 @@ router.post(
     body("message")
       .isLength({ min: 10 })
       .withMessage("Message must be at least 10 characters."),
+    // Turnstile token from the frontend widget — the controller
+    // verifies it with Cloudflare before saving or emailing.
+    body("turnstileToken")
+      .notEmpty()
+      .withMessage("Please complete the CAPTCHA check."),
   ],
   validate,
   submitContact,

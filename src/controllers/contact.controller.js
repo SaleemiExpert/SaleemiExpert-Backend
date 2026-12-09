@@ -2,6 +2,15 @@ import Contact   from "../models/Contact.model.js";
 import About     from "../models/About.model.js";
 import nodemailer from "nodemailer";
 
+// Escape user-supplied text before putting it into an HTML email.
+const escapeHtml = (s = "") =>
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // ─────────────────────────────────────────────────────────────
 // TRANSPORTER FACTORY
 // Supports: Gmail, Outlook, Yahoo, SendGrid, Mailgun, custom SMTP
@@ -140,6 +149,31 @@ const buildContactEmailHtml = ({ name, email, subject, message, recipientCount }
 </div>`;
 
 // ─────────────────────────────────────────────────────────────
+// AUTO-REPLY EMAIL (to the visitor)
+// Sent automatically when someone submits the contact form.
+// ─────────────────────────────────────────────────────────────
+const buildAutoReplyHtml = ({ name, subject, message, responseTime, whatsappNumber }) => `
+<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
+  <div style="background:#050816;padding:24px">
+    <h2 style="color:#22d3ee;margin:0 0 4px">✅ Message received!</h2>
+    <p style="color:#9ca3af;margin:0;font-size:13px">SaleemiExpert — Shopify &amp; WooCommerce Specialist</p>
+  </div>
+  <div style="padding:28px;background:#ffffff">
+    <p style="color:#374151;margin:0 0 16px">Hi ${escapeHtml(name)},</p>
+    <p style="color:#374151;line-height:1.7;margin:0 0 16px">Thanks for reaching out! Your message has been received and I'll get back to you within <strong>${escapeHtml(responseTime)}</strong>.</p>
+    <div style="background:#f9fafb;padding:16px;border-radius:8px;border-left:4px solid #22d3ee;margin:0 0 20px">
+      <p style="color:#6b7280;font-size:13px;margin:0 0 4px">Your message — ${escapeHtml(subject)}</p>
+      <p style="color:#111827;line-height:1.7;margin:0">${escapeHtml(message).replace(/\n/g, "<br>")}</p>
+    </div>
+    ${whatsappNumber ? `<p style="color:#374151;line-height:1.7;margin:0 0 16px">Need a faster answer? Message me on WhatsApp: <a href="https://wa.me/${whatsappNumber}" style="color:#06b6d4;font-weight:600">Chat on WhatsApp</a></p>` : ""}
+    <p style="color:#374151;margin:0">Best regards,<br><strong>Haroon Saleemi</strong><br><span style="color:#6b7280;font-size:13px">SaleemiExpert · saleemiexpert.com</span></p>
+  </div>
+  <div style="padding:16px 28px;background:#f9fafb;border-top:1px solid #e5e7eb">
+    <p style="color:#9ca3af;font-size:12px;margin:0">This is an automatic reply — just hit reply to this email and it will reach me directly.</p>
+  </div>
+</div>`;
+
+// ─────────────────────────────────────────────────────────────
 // CLOUDFLARE TURNSTILE — verify the CAPTCHA token server-side.
 // The frontend widget alone is NOT enough: a bot can call the API
 // directly and skip the widget, so the secret-key check here is
@@ -186,6 +220,12 @@ export const submitContact = async (req, res) => {
     // 1. Save to DB first — message safe even if email fails
     const contact = await Contact.create({ name, email, subject, message });
 
+    // Response time (editable in Admin → About → Profile Info)
+    const aboutDoc = await About.findOne().catch(() => null);
+    const responseTime =
+      (aboutDoc?.responseTime || "1 hour").replace(/^within\s+/i, "").trim() ||
+      "1 hour";
+
     // 2. Send emails in background — don't block the response
     setImmediate(async () => {
       try {
@@ -209,6 +249,33 @@ export const submitContact = async (req, res) => {
         });
 
         console.log(`✅ Contact email sent to: ${recipients.join(", ")}`);
+
+        // 3. Auto-reply to the visitor — its own try/catch so a failure
+        //    here never affects the notification above or the response.
+        try {
+          const whatsappNumber = (about?.whatsapp || "").replace(/\D/g, "");
+          await transporter.sendMail({
+            from:    `"Haroon Saleemi" <${senderEmail}>`,
+            to:      email,
+            replyTo: senderEmail,
+            subject: `Thanks for your message — SaleemiExpert`,
+            html:    buildAutoReplyHtml({ name, subject, message, responseTime, whatsappNumber }),
+          });
+          console.log(`✅ Auto-reply sent to: ${email}`);
+
+          // Record it in the message thread so the admin sees it
+          contact.replies = contact.replies || [];
+          contact.replies.push({
+            text:        `Auto-reply: thanks for your message — I'll get back to you within ${responseTime}.`,
+            sentBy:      "SaleemiExpert (Auto-reply)",
+            sentByEmail: senderEmail,
+            sentAt:      new Date(),
+            direction:   "outgoing",
+          });
+          await contact.save().catch(() => {});
+        } catch (autoErr) {
+          console.error("❌ Failed to send auto-reply:", autoErr.message);
+        }
       } catch (err) {
         console.error("❌ Failed to send contact email:", err.message);
       }
@@ -216,7 +283,7 @@ export const submitContact = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Message sent successfully! I'll get back to you within 24 hours.",
+      message: `Message sent successfully! I'll get back to you within ${responseTime}.`,
       data: { id: contact._id },
     });
   } catch (error) {

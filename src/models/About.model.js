@@ -78,6 +78,17 @@ const aboutSchema = new mongoose.Schema({
     url:   { type: String, default: "/services" },
   }],
 
+  // ── Downloads (free software / videos / files) ────────────
+  // Shown on the public /downloads page; editable in
+  // Admin → About → Downloads.
+  downloads: [{
+    title:       { type: String, required: true },
+    description: { type: String },
+    fileUrl:     { type: String, required: true },
+    fileType:    { type: String, default: "Other" },
+    size:        { type: String },
+  }],
+
 }, { timestamps: true });
 
 export default mongoose.model("About", aboutSchema);

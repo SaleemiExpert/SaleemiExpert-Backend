@@ -103,6 +103,21 @@ const aboutSchema = new mongoose.Schema({
     highlighted: { type: Boolean, default: false },
   }],
 
+  // ── Online Classes schedule + join/pay steps ──────────────
+  // Shown under the packages on /online-classes; editable in
+  // Admin → Online Classes.
+  classInfo: {
+    scheduleTitle: { type: String },
+    scheduleText:  { type: String },
+    stepsTitle:    { type: String },
+    steps: [{
+      icon:  { type: String },
+      title: { type: String },
+      text:  { type: String },
+    }],
+    paymentNote: { type: String },
+  },
+
 }, { timestamps: true });
 
 export default mongoose.model("About", aboutSchema);

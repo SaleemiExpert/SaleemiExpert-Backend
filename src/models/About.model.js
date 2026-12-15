@@ -107,6 +107,7 @@ const aboutSchema = new mongoose.Schema({
   // Shown under the packages on /online-classes; editable in
   // Admin → Online Classes.
   classInfo: {
+    showPrices: { type: Boolean, default: true },
     scheduleTitle: { type: String },
     scheduleText:  { type: String },
     stepsTitle:    { type: String },

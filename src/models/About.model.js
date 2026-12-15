@@ -112,6 +112,7 @@ const aboutSchema = new mongoose.Schema({
     // Student name per booked slot key, shown publicly.
     slotStudents: { type: Object, default: {} },
     studentsLearned: { type: Number, default: 749 },
+    subjects: [{ type: String }],
     slot1Label: { type: String },
     slot2Label: { type: String },
     scheduleTitle: { type: String },

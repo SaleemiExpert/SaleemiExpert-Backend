@@ -106,6 +106,11 @@ const aboutSchema = new mongoose.Schema({
   // ── Online Classes schedule + join/pay steps ──────────────
   // Shown under the packages on /online-classes; editable in
   // Admin → Online Classes.
+  followPrompt: {
+    enabled: { type: Boolean, default: true },
+    hours: { type: Number, default: 24 },
+    pageUrl: { type: String },
+  },
   classInfo: {
     showPrices: { type: Boolean, default: true },
     bookedSlots: [{ type: String }],

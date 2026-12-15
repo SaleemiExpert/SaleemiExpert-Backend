@@ -89,6 +89,20 @@ const aboutSchema = new mongoose.Schema({
     size:        { type: String },
   }],
 
+  // ── Online Classes packages ───────────────────────────────
+  // Daily / Weekly / Monthly packages shown on the public
+  // /online-classes page; editable in Admin → About → Online
+  // Classes. Price is a string Haroon sets himself (blank =
+  // "Ask price on WhatsApp" on the page).
+  classPackages: [{
+    name:        { type: String, required: true },
+    price:       { type: String, default: "" },
+    unit:        { type: String },
+    description: { type: String },
+    features:    { type: String },
+    highlighted: { type: Boolean, default: false },
+  }],
+
 }, { timestamps: true });
 
 export default mongoose.model("About", aboutSchema);

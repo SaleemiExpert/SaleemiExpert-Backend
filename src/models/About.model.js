@@ -108,6 +108,9 @@ const aboutSchema = new mongoose.Schema({
   // Admin → Online Classes.
   classInfo: {
     showPrices: { type: Boolean, default: true },
+    bookedSlots: [{ type: String }],
+    slot1Label: { type: String },
+    slot2Label: { type: String },
     scheduleTitle: { type: String },
     scheduleText:  { type: String },
     stepsTitle:    { type: String },

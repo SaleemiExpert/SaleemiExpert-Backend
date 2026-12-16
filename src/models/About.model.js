@@ -125,6 +125,9 @@ const aboutSchema = new mongoose.Schema({
     // Student name per booked slot key, shown publicly.
     slotStudents: { type: Object, default: {} },
     studentsLearned: { type: Number, default: 749 },
+    // Auto-increase start date "YYYY-MM-DD" (counter +1/+2 daily);
+    // empty string = auto-increase off.
+    studentsAutoFrom: { type: String },
     subjects: [{ type: String }],
     slot1Label: { type: String },
     slot2Label: { type: String },

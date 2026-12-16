@@ -111,6 +111,14 @@ const aboutSchema = new mongoose.Schema({
     hours: { type: Number, default: 24 },
     pageUrl: { type: String },
   },
+
+  // ── Website chatbot settings ──────────────────────────────
+  // Chat widget on public pages; editable in Admin → Chatbot.
+  chatbot: {
+    enabled: { type: Boolean, default: true },
+    botName: { type: String },
+    welcome: { type: String },
+  },
   classInfo: {
     showPrices: { type: Boolean, default: true },
     bookedSlots: [{ type: String }],

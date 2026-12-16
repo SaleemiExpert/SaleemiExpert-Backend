@@ -16,6 +16,7 @@ import aboutRoutes from "./routes/about.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
 import teamRoutes from "./routes/team.routes.js";
 import visitorRoutes from "./routes/visitor.routes.js";
+import blogRoutes from "./routes/blog.routes.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { verifyEmailSetup } from "./controllers/contact.controller.js";
 
@@ -90,6 +91,7 @@ app.use("/api/about", aboutRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/team", teamRoutes);
 app.use("/api/visitors", visitorRoutes);
+app.use("/api/blog", blogRoutes);
 
 // ── Health check ───────────────────────────────────────────────
 app.get("/api/health", (req, res) => {
